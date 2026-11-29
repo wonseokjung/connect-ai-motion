@@ -305,11 +305,14 @@ await expectErr(film(beat({kind: 'kit/photo-kenburns', src: './input/nope.jpg', 
   fs.writeFileSync(path.join(P.input, 'a.png'), 'x');
   const outside = tempDir('fm-out-');
   fs.writeFileSync(path.join(outside, 'secret.png'), 'x');
-  fs.symlinkSync(path.join(outside, 'secret.png'), path.join(P.input, 'link.png'));
+  // Windows lets only admins (or Developer Mode) make symbolic links: there the link case is skipped, not failed
+  let linked = true;
+  try { fs.symlinkSync(path.join(outside, 'secret.png'), path.join(P.input, 'link.png')); }
+  catch (e) { if (e.code !== 'EPERM') throw e; linked = false; }
   assert.ok(userFile(P.dir, 'input/a.png').abs);
   assert.match(userFile(P.dir, path.join(outside, 'secret.png')).error, /outside the project folder/);
   assert.match(userFile(P.dir, '../' + path.basename(outside) + '/secret.png').error, /outside the project folder/);
-  assert.match(userFile(P.dir, 'input/link.png').error, /outside the project folder/, 'a symbolic link out of the folder');
+  if (linked) assert.match(userFile(P.dir, 'input/link.png').error, /outside the project folder/, 'a symbolic link out of the folder');
   assert.match(userFile(P.dir, 'kit:package.json').error, /examples\/ folder only/);
   assert.ok(userFile(P.dir, 'kit:examples/media/photo-1.jpg').abs);
   process.env.CONNECT_AI_MOTION_OUTSIDE_FILES = '1';
@@ -320,7 +323,7 @@ await expectErr(film(beat({kind: 'kit/photo-kenburns', src: './input/nope.jpg', 
   assert.ok(!(r instanceof Error));
   const r2 = await run(film(beat({kind: 'kit/device-browser', src: path.join(outside, 'secret.png'), text: 'One line'})));
   assert.ok(r2.errors.some((e) => /outside the project folder/.test(e.msg)), JSON.stringify(r2.errors));
-  ok('a storyboard cannot reach files outside its folder (absolute path, ../, a symbolic link, kit:..), unless --outside-files');
+  ok(`a storyboard cannot reach files outside its folder (absolute path, ../, ${linked ? 'a symbolic link' : 'symbolic link skipped: no permission here'}, kit:..), unless --outside-files`);
 }
 // ---------- a Korean five-line script drafts pictures, not five text cards ----------
 {

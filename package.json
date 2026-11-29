@@ -13,6 +13,8 @@
     "demo": "node bin/cli.mjs demo",
     "check": "node bin/cli.mjs check",
     "test": "node tests/run.mjs",
+    "test:render": "node tests/render.mjs",
+    "typecheck": "tsc -p .",
     "motion": "node bin/cli.mjs"
   },
   "engines": {
@@ -91,5 +93,11 @@
     "agent-skill",
     "ai-agent",
     "automation-agent"
-  ]
+  ],
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "@types/three": "0.170.0",
+    "typescript": "5.8.3"
+  }
 }
